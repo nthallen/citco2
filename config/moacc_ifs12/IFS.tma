@@ -68,7 +68,7 @@ State Init_Choice "Startup.tmas" {
 
 ## Uncomment IFS commands
   +1 > IFS Time Synch
-#    > IFS Set Preamp Gains 0 0
+     > IFS Set Preamp Gains 0 0
 # Don't set InSb preamp gain until after filling.
 
   +1 Validate Init_Decide;
@@ -380,6 +380,16 @@ State Bedtime {
   +10 Validate Lights_Out;
 }
 
+State Lights_Out {
+  > _Algo P1 Lights_Out
+# > IFS Direct SRC=0
+# > IFS Set Preamp Gains 0 0
+  Hold Until ( ScanReady );
+  > SaveLog Bedtime Shutdown
+  > Startup Wakeup Set
+  Validate Quick_Shutdown;
+}
+
 # Replaces Bedtime_Story
 State Up_After_Bedtime {
   > _Algo P1 Up_After_Bedtime
@@ -391,10 +401,9 @@ State Up_After_Bedtime {
 
   # Do Cell scans on Monday
   Validate IFS_Status_Idle;
-  { /*
+  {
     if (DayOfWeek(itime()) == 4)
       Validate Midnight_Snack;
-    */
   }
   > Email Report Message Container has completed Up_After_Bedtime sequence.
   +1  Validate Init_Choice;
@@ -409,16 +418,6 @@ State Midnight_Snack {
      +1 Validate InGaAs_Midnight_Snack;
 }
 
-State Lights_Out {
-  > _Algo P1 Lights_Out
-# > IFS Direct SRC=0
-# > IFS Set Preamp Gains 0 0
-  Hold Until ( ScanReady );
-  > SaveLog Bedtime Shutdown
-  > Startup Wakeup Set
-  Validate Quick_Shutdown;
-}
-
 State InSb_Midnight_Snack {
   depending on (Watchdog_Error ) { Validate Failure; }
   { if ( IFSCStat == IFS_SCAN_ERROR ) {
@@ -431,11 +430,25 @@ State InSb_Midnight_Snack {
   }
 
       > _Algo P1 InSb_Midnight_Snack
-      > IFS Direct DTC=0x4020
+
+      # These are gains for InGaAs during cell scans
+      # The extra value is for another detector we don't have at CHARS, so
+      # it must duplicate the InGaAs value
+      > IFS Set Preamp Gains 1 1
+
+      # This code duplicates code in Init_Set_InSb_Gains. Since it is separate,
+      # it would be straightforward to use a different gain for the cell scan.
+      # I will no validate InSb_Chilled_ here so we are sure to set the gains
+      # appropriate for solar scans as needed.
+      > IFS Direct DTC=0x4040
       > IFS Direct PGN=0
+
+      # These 3 lines can be repeated if more than one interferogram is to
+      # be recorded
       > IFS Cellres02
       Hold Until (!ScanReady);
       Hold Until (ScanReady);
+
   +1  Validate Init_Choice;
 }
 
@@ -451,10 +464,17 @@ State InGaAs_Midnight_Snack {
   }
 
       > _Algo P1 InGaAs_Midnight_Snack
-      > IFS Set Preamp Gains 0 0
+      # These are gains for InGaAs during cell scans
+      # The extra value is for another detector we don't have at CHARS, so
+      # it must duplicate the InGaAs value
+      > IFS Set Preamp Gains 1 1
+
+      # These 3 lines can be repeated if more than one interferogram is to
+      # be recorded
       > IFS InGaAsCellres02
       Hold Until (!ScanReady);
       Hold Until (ScanReady);
+
    +1 Validate Init_Choice;
 }
 
