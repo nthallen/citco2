@@ -213,7 +213,7 @@ our ( %options, %directopts, %choices );
     SFM => 'Cellres02',
     RES => "0.020000",
     SRC => "104",
-    NSS => "60"
+    NSS => "16"
   },
   # InSbCell => {
     # SFM => 'InSbCell',
@@ -259,7 +259,7 @@ our ( %options, %directopts, %choices );
     AP2 => "1000",
     APT => "1000",
     SRC => "104",
-    NSS => "60"
+    NSS => "32"
   }, 
   ShortCell => {
     SFM => 'Cell for turnon transient',
